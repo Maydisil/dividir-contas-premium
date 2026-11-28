@@ -1196,7 +1196,7 @@ if (tipo === "detalhes" && window.itemAtual) {
   // 💬 Ver Postagem no Telegram
   criarBotao("bi bi-chat", "Postagem", () => {
     window.open(
-      `https://t.me/divizobr/${item.postagem}`,
+      `https://t.me/divizos/${item.postagem}`,
       "_blank"
     );
   });
