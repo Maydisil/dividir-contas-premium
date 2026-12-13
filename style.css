@@ -622,6 +622,19 @@ margin-right: 0.3rem;
   color: #333;
 }
 
+     #conteudoFormulario input[type="file"] {
+       padding: 0.55rem 0.75rem;
+       font-size: var(--font-small);
+       cursor: pointer;
+     }
+
+     .comprovante-status {
+       font-size: var(--font-small);
+       font-weight: 500;
+       color: #666;
+       margin-top: 0.25rem;
+     }
+
      #conteudoFormulario input,
      #conteudoFormulario select {
        margin-top: 0.25rem;
@@ -1711,6 +1724,26 @@ text-overflow: ellipsis;
   transform:scale(.96);
 }
 
+.link-comprovante-streaming {
+  color: inherit;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-bottom: 1px dashed #007bff;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.link-comprovante-streaming:hover {
+  color: #007bff;
+  border-bottom-style: solid;
+}
+
+.link-comprovante-streaming i {
+  color: #007bff;
+  font-size: 1.05em;
+}
+
 .botoes-contato {
   margin-top: 1rem;
   display: flex;
@@ -1732,6 +1765,117 @@ text-overflow: ellipsis;
 .botoes-contato img:hover {
   transform: scale(1.02);
   box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+/* ===================================== */
+/* 🖼️ BANNER E ÍCONE DE SITE EXTERNO */
+/* ===================================== */
+.banner-streaming-wrap {
+  position: relative;
+  width: 100%;
+  margin: 0 auto 1rem auto;
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+
+.banner-streaming-wrap img {
+  width: 100%;
+  aspect-ratio: 1000 / 437.5;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+}
+
+.btn-abrir-site-streaming {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 50%;
+  border: none;
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  cursor: pointer;
+  text-decoration: none;
+  backdrop-filter: blur(4px);
+  transition: transform 0.15s ease, background-color 0.2s ease;
+  z-index: 5;
+}
+
+.btn-abrir-site-streaming:hover {
+  background: #007bff;
+  color: #fff;
+  transform: scale(1.06);
+}
+
+/* ===================================== */
+/* 🔎 MODAL FLUTUANTE DE COMPROVANTE */
+/* ===================================== */
+.modal-comprovante {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  box-sizing: border-box;
+}
+
+.modal-comprovante.hidden {
+  display: none !important;
+}
+
+.modal-comprovante-box {
+  position: relative;
+  max-width: 92vw;
+  max-height: 88vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-comprovante-box img {
+  max-width: 100%;
+  max-height: 85vh;
+  width: auto;
+  height: auto;
+  border-radius: 0.75rem;
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.45);
+  background: #fff;
+  display: block;
+}
+
+.modal-comprovante-fechar {
+  position: absolute;
+  top: -0.75rem;
+  right: -0.75rem;
+  width: 2.3rem;
+  height: 2.3rem;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: #111;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  transition: transform 0.15s ease, background-color 0.2s ease;
+  z-index: 10;
+}
+
+.modal-comprovante-fechar:hover {
+  background: #dc3545;
+  transform: scale(1.08);
 }
 
 /* =====TELA LOGIN ===== */
@@ -2180,3 +2324,4 @@ text-overflow: ellipsis;
 .comentario-btn-mais:hover {
   color: #0056b3;
 }
+
