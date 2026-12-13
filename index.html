@@ -322,8 +322,14 @@
             </select>
           </label>
           <label>
-            <span class="label-titulo"><i class="bi bi-image"></i> Comprovante de conta? (opcional)</span>
-            <input type="file" id="comprovanteInput" name="comprovante" accept="image/*">
+            <span class="label-titulo"><i class="bi bi-image"></i> Anexar comprovante de conta? (opcional)</span>
+            <div class="anexo-custom-box">
+              <input type="file" id="comprovanteInput" name="comprovante" accept="image/*" class="input-arquivo-oculto" onchange="atualizarNomeComprovante(this)">
+              <button type="button" class="btn-anexar-arquivo" onclick="document.getElementById('comprovanteInput').click()">
+                Anexar
+              </button>
+              <span id="nomeArquivoComprovante" class="texto-arquivo-selecionado">Sem anexo</span>
+            </div>
             <small id="comprovanteStatus" class="comprovante-status"></small>
           </label>
           <!-- BOTÕES -->
