@@ -293,6 +293,7 @@ async function enviarFormulario(event) {
     const [, linha] = msg.split("|");
     mostrarToast("Anúncio enviado!");
     form.reset();
+    atualizarNomeComprovante(inputComprovante);
     if (inputComprovante) inputComprovante.value = "";
     if (statusComprovante) statusComprovante.textContent = "";
     voltarParaLista();
@@ -332,6 +333,13 @@ async function enviarComprovanteImgBB(inputFile) {
     throw new Error("Resposta inválida do ImgBB.");
   }
   return json.data.url;
+}
+
+function atualizarNomeComprovante(input) {
+  const spanNome = document.getElementById("nomeArquivoComprovante");
+  if (!spanNome) return;
+  const arquivo = input?.files?.[0];
+  spanNome.textContent = arquivo ? arquivo.name : "Sem anexo";
 }
 
 async function carregarAnuncios() {
