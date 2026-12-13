@@ -3,6 +3,8 @@
 // ===============================
 const SCRIPT_SITE = "https://script.google.com/macros/s/AKfycbzzuRJPa7G-m3BwjGKPqLhQbe5AB7nVGNymImiGL-RdQVUkLZ9dJZBwimgJHzeL39X1Yg/exec";
 
+const IMGBB_API_KEY = "cdde222ca61af2e61844bea2e22c8a79";
+
 const DURACAO_SESSAO = 30 * 24 * 60 * 60 * 1000; // 30 dias
 
 // ===============================
@@ -230,74 +232,104 @@ function ehNovo(dataTexto) {
   return diffDias >= 0 && diffDias <= 3;
 }
 
-function enviarFormulario(event) {
+async function enviarFormulario(event) {
   event.preventDefault();
   const form = document.getElementById("formAnuncio");
+  const inputComprovante = document.getElementById("comprovanteInput");
+  const statusComprovante = document.getElementById("comprovanteStatus");
   const btnEnviar = form.querySelector('button[type="submit"]');
   const btnCancelar = form.querySelector('button[type="button"]');
+  const textoBtnOriginal = btnEnviar.textContent;
   btnEnviar.disabled = true;
   btnEnviar.textContent = "ENVIANDO...";
   btnCancelar.disabled = true;
-  const dados = Object.fromEntries(new FormData(form).entries());
-  // 🧹 remove vazios
-  Object.keys(dados).forEach(chave => {
-    if (dados[chave].trim() === "") {
-      delete dados[chave];
+  try {
+    const token = localStorage.getItem("token");
+    if (!token) {
+      mostrarToast("Sessão inválida. Faça login.");
+      limparSessao();
+      mostrarTelaLogin();
+      return;
     }
-  });
-  // ➕ extras
-  const selecionados = Array.from(
-    document.querySelectorAll('input[name="extra"]:checked')
-  ).map(input => input.value);
-  dados.extra = selecionados.join(", ");
-  const token = localStorage.getItem("token");
-  // 🚨 sem token
-  if (!token) {
-    mostrarToast("Sessão inválida. Faça login.");
-    limparSessao();
-    mostrarTelaLogin();
-    return;
-  }
-  const params = new URLSearchParams({
-    funcao: "salvarFormulario",
-    token: token,
-    ...dados
-  }).toString();
-  fetch(`${SCRIPT_SITE}?${params}`)
-    .then(res => res.text())
-    .then(msg => {
-      // 🚨 sessão inválida
-      if (msg.includes("Sessão inválida")) {
-        mostrarToast("Sessão expirou. Faça login.");
-        limparSessao();
-        mostrarTelaLogin();
-        return;
+    let urlComprovante = "";
+    if (inputComprovante?.files?.length > 0) {
+      btnEnviar.textContent = "ENVIANDO IMAGEM...";
+      if (statusComprovante) statusComprovante.textContent = "Enviando comprovante...";
+      urlComprovante = await enviarComprovanteImgBB(inputComprovante);
+      if (statusComprovante) statusComprovante.textContent = "Comprovante enviado!";
+      btnEnviar.textContent = "ENVIANDO...";
+    }
+    const dados = Object.fromEntries(new FormData(form).entries());
+    delete dados.comprovante;
+    Object.keys(dados).forEach(chave => {
+      if (String(dados[chave]).trim() === "") {
+        delete dados[chave];
       }
-      // ❌ erro do backend (qualquer coisa diferente de OK|)
-      if (!msg.startsWith("OK|")) {
-        mostrarToast(msg);
-        return;
-      }
-      // ✅ sucesso real
-      const [, linha] = msg.split("|");
-      mostrarToast("Anúncio enviado!");
-      form.reset();
-      voltarParaLista();
-      // 🚀 dispara bot sem travar UI
-      fetch(`${SCRIPT_SITE}?funcao=dispararBot&linha=${linha}`);
-      // 🔄 atualiza depois
-      setTimeout(() => {
-        carregarAnuncios();
-      }, 8000);
-    })
-    .catch(() => {
-      mostrarToast("Erro ao enviar o formulário.");
-    })
-    .finally(() => {
-      btnEnviar.disabled = false;
-      btnEnviar.textContent = "Enviar";
-      btnCancelar.disabled = false;
     });
+    const selecionados = Array.from(
+      document.querySelectorAll('input[name="extra"]:checked')
+    ).map(input => input.value);
+    dados.extra = selecionados.join(", ");
+    if (urlComprovante) {
+      dados.comprovante = urlComprovante;
+    }
+    const params = new URLSearchParams({
+      funcao: "salvarFormulario",
+      token: token,
+      ...dados
+    }).toString();
+    const res = await fetch(`${SCRIPT_SITE}?${params}`);
+    const msg = await res.text();
+    if (msg.includes("Sessão inválida")) {
+      mostrarToast("Sessão expirou. Faça login.");
+      limparSessao();
+      mostrarTelaLogin();
+      return;
+    }
+    if (!msg.startsWith("OK|")) {
+      mostrarToast(msg);
+      return;
+    }
+    const [, linha] = msg.split("|");
+    mostrarToast("Anúncio enviado!");
+    form.reset();
+    if (inputComprovante) inputComprovante.value = "";
+    if (statusComprovante) statusComprovante.textContent = "";
+    voltarParaLista();
+    fetch(`${SCRIPT_SITE}?funcao=dispararBot&linha=${linha}`);
+    setTimeout(() => {
+      carregarAnuncios();
+    }, 8000);
+  } catch (erro) {
+    console.error(erro);
+    if (statusComprovante) statusComprovante.textContent = "Erro ao enviar comprovante.";
+    mostrarToast(erro.message || "Erro ao enviar o formulário.");
+  } finally {
+    btnEnviar.disabled = false;
+    btnEnviar.textContent = textoBtnOriginal;
+    btnCancelar.disabled = false;
+  }
+}
+
+async function enviarComprovanteImgBB(inputFile) {
+  const arquivo = inputFile?.files?.[0];
+  if (!arquivo) return "";
+  const formData = new FormData();
+  formData.append("image", arquivo);
+  const resposta = await fetch(    `https://api.imgbb.com/1/upload?key=${encodeURIComponent(IMGBB_API_KEY)}`,
+    {
+      method: "POST",
+      body: formData
+    }
+  );
+  if (!resposta.ok) {
+    throw new Error("Falha no upload da imagem.");
+  }
+  const json = await resposta.json();
+  if (!json.success || !json.data?.url) {
+    throw new Error("Resposta inválida do ImgBB.");
+  }
+  return json.data.url;
 }
 
 async function carregarAnuncios() {
@@ -756,6 +788,34 @@ function modoDivisoes() {
   atualizarTopo("divisoes", "DIVISÕES");
 }
 
+function abrirModalComprovante(urlImagem) {
+  if (!urlImagem) return;
+  const modal = document.getElementById("modalComprovante");
+  const img = document.getElementById("imgModalComprovante");
+  if (!modal || !img) return;
+  const urlSegura = /^https?:\/\//i.test(urlImagem.trim())
+    ? urlImagem.trim()
+    : `https://${urlImagem.trim()}`;
+  img.src = urlSegura;
+  modal.classList.remove("hidden");
+}
+
+function fecharModalComprovante(event) {
+  if (event && event.target && event.target.id !== "modalComprovante") {
+    return;
+  }
+  const modal = document.getElementById("modalComprovante");
+  const img = document.getElementById("imgModalComprovante");
+  if (modal) modal.classList.add("hidden");
+  if (img) img.src = "";
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    fecharModalComprovante();
+  }
+});
+
 function mostrarDetalhes(item) {
   const anunciosVisiveis = Array.from(document.querySelectorAll(".anuncio"))
     .filter(el => el.style.display !== "none");
@@ -804,7 +864,7 @@ function mostrarDetalhes(item) {
     `;
   }
   // =========================
-  // HTML DETALHES
+  // ÍCONES E SELOS
   // =========================
   const iconesLogin = {
     "Login e Senha": "bi bi-lock",
@@ -812,44 +872,62 @@ function mostrarDetalhes(item) {
     "Ativar por Código": "bi-key"
   };
   const iconeLogin = iconesLogin[item.login] || "bi bi-lock-fill";
-  // Check do selo de verificado
   const seloVerificado = (item.verificado && item.verificado.toString().toUpperCase() === "SIM")
     ? '<i class="bi bi-patch-check-fill" style="color: #1da1f2;" title="Verificado"></i>'
     : '';
+  // =========================
+  // BANNER + BOTÃO SITE EXTERNO
+  // =========================
+  const linkStreamingRaw = String(item.linkStreaming || "").trim();
+  const linkStreamingSeguro = linkStreamingRaw
+    ? (/^https?:\/\//i.test(linkStreamingRaw) ? linkStreamingRaw : `https://${linkStreamingRaw}`)
+    : "";
+  const botaoSiteExterno = linkStreamingSeguro
+    ? `<a href="${linkStreamingSeguro}" target="_blank" rel="noopener noreferrer" class="btn-abrir-site-streaming" title="Abrir site do streaming" aria-label="Abrir site do streaming"><i class="bi bi-box-arrow-up-right"></i></a>`
+    : "";
+  // =========================
+  // NOME DO STREAMING (COMPROVANTE EM MODAL)
+  // =========================
+  const linkComprovanteRaw = String(item.comprovante || "").trim();
+  const nomeStreamingHtml = linkComprovanteRaw
+    ? `<button type="button" class="link-comprovante-streaming" onclick="abrirModalComprovante('${linkComprovanteRaw.replace(/'/g, "\\'")}')" title="Ver comprovante de conta">${item.streaming} <i class="bi bi-paperclip"></i></button>`
+    : `${item.streaming}`;
+  // =========================
+  // HTML DETALHES
+  // =========================
   document.getElementById("conteudoDetalhes").innerHTML = `
     <div class="detalhes-box">
-      <a href="${item.linkStreaming}" target="_blank">
-        <img src="https://drive.google.com/thumbnail?id=${item.logo2}&sz=w1000">
-      </a>
+      <div class="banner-streaming-wrap">
+        <img src="https://drive.google.com/thumbnail?id=${item.logo2}&sz=w1000" alt="Banner ${item.streaming}">
+        ${botaoSiteExterno}
+      </div>
       <hr>
-      <p><strong><i class="bi bi-tv detalhes-icon"></i> ${item.streaming}</strong></p>
-${item.streamingExtra ? `
-<p><strong><i class="bi bi-plus-lg detalhes-icon"></i> ${item.streamingExtra}</strong></p>
-` : ""}
-<p><strong><i class="bi bi-currency-dollar detalhes-icon"></i> ${item.valor}</strong></p>
-<p><strong><i class="bi bi-pin-angle detalhes-icon"></i> ${item.vagas}</strong></p>
-<p><strong><i class="bi ${iconeLogin} detalhes-icon"></i> 
-${item.login}</strong></p>
-${item.oferta ? `
-<p><strong><i class="bi bi-fire detalhes-icon"></i> OFERTA - ${item.oferta}</strong></p>
-` : ""}
-<hr>
-<p><strong><i class="bi bi-calendar-event detalhes-icon"></i> CRIADO EM: ${item.data}</strong></p>
-<hr>
-<p><strong>
-<i class="bi bi-person detalhes-icon"></i>
-<span class="link-anunciante"
-onclick="abrirPerfilAnunciante('${item.anunciante}')">
-${item.anunciante} ${seloVerificado}
-</span>
-</strong></p>
-<p><strong id="contadorPontos">
-<i class="bi bi-heart-fill detalhes-icon-pontos"></i> ${item.pontos?.coracao ?? 0}
-&nbsp;&nbsp;
-<i class="bi bi-chat-fill detalhes-icon-pontos"></i> ${item.pontos?.balao ?? 0}
-&nbsp;&nbsp;
-<i class="bi bi-megaphone-fill detalhes-icon-pontos"></i> ${item.pontos?.megafone ?? 0}
-</strong></p>
+      <p><strong><i class="bi bi-tv detalhes-icon"></i> ${nomeStreamingHtml}</strong></p>
+      ${item.streamingExtra ? `
+      <p><strong><i class="bi bi-plus-lg detalhes-icon"></i> ${item.streamingExtra}</strong></p>
+      ` : ""}
+      <p><strong><i class="bi bi-currency-dollar detalhes-icon"></i> ${item.valor}</strong></p>
+      <p><strong><i class="bi bi-pin-angle detalhes-icon"></i> ${item.vagas}</strong></p>
+      <p><strong><i class="bi ${iconeLogin} detalhes-icon"></i> ${item.login}</strong></p>
+      ${item.oferta ? `
+      <p><strong><i class="bi bi-fire detalhes-icon"></i> OFERTA - ${item.oferta}</strong></p>
+      ` : ""}
+      <hr>
+      <p><strong><i class="bi bi-calendar-event detalhes-icon"></i> CRIADO EM: ${item.data}</strong></p>
+      <hr>
+      <p><strong>
+        <i class="bi bi-person detalhes-icon"></i>
+        <span class="link-anunciante" onclick="abrirPerfilAnunciante('${item.anunciante}')">
+          ${item.anunciante} ${seloVerificado}
+        </span>
+      </strong></p>
+      <p><strong id="contadorPontos">
+        <i class="bi bi-heart-fill detalhes-icon-pontos"></i> ${item.pontos?.coracao ?? 0}
+        &nbsp;&nbsp;
+        <i class="bi bi-chat-fill detalhes-icon-pontos"></i> ${item.pontos?.balao ?? 0}
+        &nbsp;&nbsp;
+        <i class="bi bi-megaphone-fill detalhes-icon-pontos"></i> ${item.pontos?.megafone ?? 0}
+      </strong></p>
       <div class="botoes-contato">
         ${botoesContato}
       </div>
@@ -2739,3 +2817,5 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 });
+
+
