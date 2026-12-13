@@ -311,17 +311,19 @@ async function enviarFormulario(event) {
   }
 }
 
+const EXPIRACAO_COMPROVANTE_SEGUNDOS = 180 * 24 * 60 * 60; // 15552000 (180 dias / ~6 meses)
+
 async function enviarComprovanteImgBB(inputFile) {
   const arquivo = inputFile?.files?.[0];
   if (!arquivo) return "";
   const formData = new FormData();
   formData.append("image", arquivo);
-  const resposta = await fetch(    `https://api.imgbb.com/1/upload?key=${encodeURIComponent(IMGBB_API_KEY)}`,
-    {
-      method: "POST",
-      body: formData
-    }
-  );
+  const urlUpload =    `https://api.imgbb.com/1/upload?key=${encodeURIComponent(IMGBB_API_KEY)}` +
+    `&expiration=${EXPIRACAO_COMPROVANTE_SEGUNDOS}`;
+  const resposta = await fetch(urlUpload, {
+    method: "POST",
+    body: formData
+  });
   if (!resposta.ok) {
     throw new Error("Falha no upload da imagem.");
   }
