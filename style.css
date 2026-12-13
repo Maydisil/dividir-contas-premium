@@ -622,24 +622,32 @@ margin-right: 0.3rem;
   color: #333;
 }
 
-         #conteudoFormulario input[type="file"] {
+     .comprovante-status {
+       font-size: var(--font-small);
+       font-weight: 500;
+       color: #666;
+       margin-top: 0.25rem;
+     }
+
+     .input-arquivo-oculto {
+       display: none !important;
+     }
+
+     .anexo-custom-box {
+       display: flex;
+       align-items: center;
+       gap: 0.65rem;
        width: 100%;
        min-width: 0;
-       max-width: 100%;
        box-sizing: border-box;
        padding: 0.45rem 0.6rem;
-       font-size: var(--font-small);
        background-color: #fafafa;
        border: 1px solid #ccc;
        border-radius: 0.75rem;
-       color: #555;
-       overflow: hidden;
-       text-overflow: ellipsis;
-       cursor: pointer;
      }
 
-     #conteudoFormulario input[type="file"]::file-selector-button {
-       margin-right: 0.75rem;
+     .btn-anexar-arquivo {
+       flex-shrink: 0;
        padding: 0.5rem 0.9rem;
        border: none;
        border-radius: 0.6rem;
@@ -652,33 +660,21 @@ margin-right: 0.3rem;
        transition: background-color 0.2s ease, transform 0.15s ease;
      }
 
-     #conteudoFormulario input[type="file"]::file-selector-button:hover {
+     .btn-anexar-arquivo:hover {
        background-color: #0056b3;
      }
 
-     #conteudoFormulario input[type="file"]::file-selector-button:active {
-       transform: scale(0.96);
-     }
-
-     #conteudoFormulario input[type="file"]::-webkit-file-upload-button {
-       margin-right: 0.75rem;
-       padding: 0.5rem 0.9rem;
-       border: none;
-       border-radius: 0.6rem;
-       background-color: #007bff;
-       color: #fff;
-       font-family: inherit;
-       font-size: var(--font-small);
-       font-weight: 600;
-       cursor: pointer;
-     }
-
-     .comprovante-status {
+     .texto-arquivo-selecionado {
+       flex: 1;
+       min-width: 0;
        font-size: var(--font-small);
        font-weight: 500;
        color: #666;
-       margin-top: 0.25rem;
+       white-space: nowrap;
+       overflow: hidden;
+       text-overflow: ellipsis;
      }
+
 
      #conteudoFormulario input,
      #conteudoFormulario select {
@@ -2066,18 +2062,6 @@ text-overflow: ellipsis;
          font-size: 6vw;
          padding: 1.2rem;
          border-radius: 1rem;
-       }
-
-      #conteudoFormulario input[type="file"] {
-         font-size: 4vw;
-         padding: 0.5rem;
-       }
-
-       #conteudoFormulario input[type="file"]::file-selector-button,
-       #conteudoFormulario input[type="file"]::-webkit-file-upload-button {
-         font-size: 4vw;
-         padding: 0.55rem 0.85rem;
-         border-radius: 0.65rem;
        }
 
        #containerExtras input[type="checkbox"] {
