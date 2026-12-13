@@ -321,6 +321,11 @@
               <option value="4 Meses">4 Meses</option>
             </select>
           </label>
+          <label>
+            <span class="label-titulo"><i class="bi bi-image"></i> Comprovante de conta? (opcional)</span>
+            <input type="file" id="comprovanteInput" name="comprovante" accept="image/*">
+            <small id="comprovanteStatus" class="comprovante-status"></small>
+          </label>
           <!-- BOTÕES -->
 <div class="botoes-formulario">
   <button type="submit">ENVIAR</button>
@@ -377,6 +382,17 @@
       Sair
     </div>
   </aside>
+<!-- ========================= -->
+<!-- MODAL COMPROVANTE -->
+<!-- ========================= -->
+<div id="modalComprovante" class="modal-comprovante hidden" onclick="fecharModalComprovante(event)">
+  <div class="modal-comprovante-box" onclick="event.stopPropagation()">
+    <button type="button" class="modal-comprovante-fechar" onclick="fecharModalComprovante()" aria-label="Fechar imagem">
+      <i class="bi bi-x-lg"></i>
+    </button>
+    <img id="imgModalComprovante" src="" alt="Comprovante da conta">
+  </div>
+</div>
   <!-- OVERLAY -->
   <div id="menu-overlay"></div>
   <!-- BARRA INFERIOR -->
