@@ -24,6 +24,10 @@ const opcoesExtra = [
   "Adrenalina Pura", "Apple TV+", "Arte1 Premium", "Belas Artes", "Box Brasil Play", "Canais ao Vivo", "Canais Globo", "Cindie", "Cine Brasil Já", "Combate",  "Crunchyroll", "CurtaOn", "Darkflix", "Disney+", "Eduk", "Edye", "ESPN", "F1 TV", "Gemini", "GloboPlay", "HBO Max", "Looke", "Lumine", "MGM+",  "MUBI", "NBA", "Netflix", "Nosso Futebol+", "NotebookLM", "Paramount+", "Premiere", "Prime Video", "Reaw Play", "Reserva Imovision", "Sexy Hot", "Sexy Play", "Sony One", "Spotify", "SportyNet+", "Stingray", "Telecine", "UFC Fight Pass", "Universal+", "VEO3", "YouTube"
 ];
 
+const STREAMINGS_COMPROVANTE_OBRIGATORIO = [
+  "TotalPass - Dependente", "Netflix Padrão Acesso Extra", "Netflix Premium Acesso Extra"
+];
+
 function abrirTela(id){
   document
     .querySelectorAll('.tela')
@@ -240,9 +244,11 @@ async function enviarFormulario(event) {
   const btnEnviar = form.querySelector('button[type="submit"]');
   const btnCancelar = form.querySelector('button[type="button"]');
   const textoBtnOriginal = btnEnviar.textContent;
+
   btnEnviar.disabled = true;
   btnEnviar.textContent = "ENVIANDO...";
   btnCancelar.disabled = true;
+
   try {
     const token = localStorage.getItem("token");
     if (!token) {
@@ -251,8 +257,23 @@ async function enviarFormulario(event) {
       mostrarTelaLogin();
       return;
     }
+
+    const streamingEscolhido = form.querySelector('[name="streaming"]')?.value || "";
+    const temArquivo = !!(inputComprovante?.files && inputComprovante.files.length > 0);
+
+    if (streamingExigeComprovante(streamingEscolhido) && !temArquivo) {
+      if (statusComprovante) {
+        statusComprovante.textContent = "Anexe o comprovante para continuar.";
+      }
+      mostrarToast("Anexe o comprovante para este streaming.");
+      btnEnviar.disabled = false;
+      btnEnviar.textContent = textoBtnOriginal;
+      btnCancelar.disabled = false;
+      return;
+    }
+
     let urlComprovante = "";
-    if (inputComprovante?.files?.length > 0) {
+    if (temArquivo) {
       btnEnviar.textContent = "ENVIANDO IMAGEM...";
       if (statusComprovante) statusComprovante.textContent = "Enviando comprovante...";
       urlComprovante = await enviarComprovanteImgBB(inputComprovante);
@@ -293,9 +314,10 @@ async function enviarFormulario(event) {
     const [, linha] = msg.split("|");
     mostrarToast("Anúncio enviado!");
     form.reset();
-    atualizarNomeComprovante(inputComprovante);
     if (inputComprovante) inputComprovante.value = "";
     if (statusComprovante) statusComprovante.textContent = "";
+    atualizarNomeComprovante(inputComprovante);
+    atualizarObrigatoriedadeComprovante();
     voltarParaLista();
     fetch(`${SCRIPT_SITE}?funcao=dispararBot&linha=${linha}`);
     setTimeout(() => {
@@ -311,6 +333,7 @@ async function enviarFormulario(event) {
     btnCancelar.disabled = false;
   }
 }
+
 
 const EXPIRACAO_COMPROVANTE_SEGUNDOS = 180 * 24 * 60 * 60; // 15552000 (180 dias / ~6 meses)
 
@@ -340,6 +363,29 @@ function atualizarNomeComprovante(input) {
   if (!spanNome) return;
   const arquivo = input?.files?.[0];
   spanNome.textContent = arquivo ? arquivo.name : "Sem anexo";
+}
+
+function streamingExigeComprovante(nomeStreaming) {
+  const alvo = String(nomeStreaming || "").trim().toLowerCase();
+  if (!alvo) return false;
+  return STREAMINGS_COMPROVANTE_OBRIGATORIO.some(
+    item => String(item).trim().toLowerCase() === alvo
+  );
+}
+
+function atualizarObrigatoriedadeComprovante() {
+  const selectStreaming = document.getElementById("selectStreaming");
+  const labelTitulo = document.getElementById("labelTituloComprovante");
+  const statusComprovante = document.getElementById("comprovanteStatus");
+  if (!labelTitulo) return;
+  const obrigatorio = streamingExigeComprovante(selectStreaming?.value);
+  const sufixo = obrigatorio ? "(obrigatório)" : "(opcional)";
+  labelTitulo.innerHTML = `<i class="bi bi-image"></i> Anexar comprovante de conta? ${sufixo}`;
+  if (statusComprovante && !statusComprovante.textContent.includes("Enviando") && !statusComprovante.textContent.includes("enviado")) {
+    statusComprovante.textContent = obrigatorio
+      ? "Comprovante obrigatório para este streaming."
+      : "";
+  }
 }
 
 async function carregarAnuncios() {
@@ -537,8 +583,7 @@ async function mostrarFormulario() {
   if (campoUsuario) {
     campoUsuario.value = sessao.nome;
     campoUsuario.setAttribute("readonly", true);
-// 🔥 Buscar WhatsApp
-fetch(`${SCRIPT_SITE}?funcao=buscarWhatsapp&nome=${encodeURIComponent(sessao.nome)}`)
+    // 🔥 Buscar WhatsApp    fetch(`${SCRIPT_SITE}?funcao=buscarWhatsapp&nome=${encodeURIComponent(sessao.nome)}`)
       .then(res => res.text())
       .then(telefone => {
         const inputWhatsapp = document.getElementById("whatsappInput");
@@ -561,6 +606,8 @@ fetch(`${SCRIPT_SITE}?funcao=buscarWhatsapp&nome=${encodeURIComponent(sessao.nom
         opt.value = op;
         select.add(opt);
       });
+      select.onchange = atualizarObrigatoriedadeComprovante;
+      atualizarObrigatoriedadeComprovante();
     });
   // 🔹 Extras
   const container = document.getElementById("containerExtras");
@@ -578,6 +625,7 @@ fetch(`${SCRIPT_SITE}?funcao=buscarWhatsapp&nome=${encodeURIComponent(sessao.nom
       container.appendChild(label);
     });
   }
+  atualizarObrigatoriedadeComprovante();
   renderizarBottomBar("formulario");
 }
 
@@ -2827,5 +2875,4 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 });
-
 
