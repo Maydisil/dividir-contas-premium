@@ -2046,6 +2046,21 @@ text-overflow: ellipsis;
          padding-bottom: 25vw;
        }
 
+  .anexo-custom-box {
+    padding: 0.35rem 0.5rem;
+    gap: 0.5rem;
+  }
+
+  .btn-anexar-arquivo {
+    padding: 0.35rem 0.7rem;
+    font-size: var(--font-small);
+    border-radius: 0.5rem;
+  }
+
+  .texto-arquivo-selecionado {
+    font-size: var(--font-small);
+  }
+
        #conteudoFormulario {
          margin: 1rem auto;
          padding: var(--padding);
