@@ -578,7 +578,8 @@ async function mostrarFormulario() {
   if (campoUsuario) {
     campoUsuario.value = sessao.nome;
     campoUsuario.setAttribute("readonly", true);
-    // 🔥 Buscar WhatsApp   fetch(`${SCRIPT_SITE}?funcao=buscarWhatsapp&nome=${encodeURIComponent(sessao.nome)}`)
+    // 🔥 Buscar WhatsApp
+    fetch(`${SCRIPT_SITE}?funcao=buscarWhatsapp&nome=${encodeURIComponent(sessao.nome)}`)
       .then(res => res.text())
       .then(telefone => {
         const inputWhatsapp = document.getElementById("whatsappInput");
