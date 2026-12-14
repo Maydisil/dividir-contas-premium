@@ -375,7 +375,7 @@ function atualizarObrigatoriedadeComprovante() {
   if (!labelTitulo) return;
   const obrigatorio = streamingExigeComprovante(selectStreaming?.value);
   const sufixo = obrigatorio ? "(obrigatório)" : "(opcional)";
-  labelTitulo.innerHTML = `<i class="bi bi-image"></i> Anexar comprovante de conta? ${sufixo}`;
+  labelTitulo.innerHTML = `<i class="bi bi-image"></i> Comprovante de conta? ${sufixo}`;
   if (statusComprovante && !statusComprovante.textContent.includes("Enviando") && !statusComprovante.textContent.includes("enviado")) {
     statusComprovante.textContent = obrigatorio
       ? "Comprovante obrigatório para este streaming."
