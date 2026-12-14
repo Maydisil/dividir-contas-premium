@@ -244,11 +244,9 @@ async function enviarFormulario(event) {
   const btnEnviar = form.querySelector('button[type="submit"]');
   const btnCancelar = form.querySelector('button[type="button"]');
   const textoBtnOriginal = btnEnviar.textContent;
-
   btnEnviar.disabled = true;
   btnEnviar.textContent = "ENVIANDO...";
   btnCancelar.disabled = true;
-
   try {
     const token = localStorage.getItem("token");
     if (!token) {
@@ -257,10 +255,8 @@ async function enviarFormulario(event) {
       mostrarTelaLogin();
       return;
     }
-
     const streamingEscolhido = form.querySelector('[name="streaming"]')?.value || "";
     const temArquivo = !!(inputComprovante?.files && inputComprovante.files.length > 0);
-
     if (streamingExigeComprovante(streamingEscolhido) && !temArquivo) {
       if (statusComprovante) {
         statusComprovante.textContent = "Anexe o comprovante para continuar.";
@@ -271,7 +267,6 @@ async function enviarFormulario(event) {
       btnCancelar.disabled = false;
       return;
     }
-
     let urlComprovante = "";
     if (temArquivo) {
       btnEnviar.textContent = "ENVIANDO IMAGEM...";
@@ -583,7 +578,7 @@ async function mostrarFormulario() {
   if (campoUsuario) {
     campoUsuario.value = sessao.nome;
     campoUsuario.setAttribute("readonly", true);
-    // 🔥 Buscar WhatsApp    fetch(`${SCRIPT_SITE}?funcao=buscarWhatsapp&nome=${encodeURIComponent(sessao.nome)}`)
+    // 🔥 Buscar WhatsApp   fetch(`${SCRIPT_SITE}?funcao=buscarWhatsapp&nome=${encodeURIComponent(sessao.nome)}`)
       .then(res => res.text())
       .then(telefone => {
         const inputWhatsapp = document.getElementById("whatsappInput");
@@ -2875,4 +2870,3 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 });
-
