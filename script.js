@@ -25,7 +25,7 @@ const opcoesExtra = [
 ];
 
 const STREAMINGS_COMPROVANTE_OBRIGATORIO = [
-  "TotalPass - Dependente", "Netflix Padrão Acesso Extra", "Netflix Premium Acesso Extra"
+  "TotalPass - Dependente",  "HBO Max Platinum Acesso Extra",  "HBO Max Standard Acesso Extra", "Disney+ Padrão Acesso Extra", "Disney+ Premium Acesso Extra", "Netflix Padrão Acesso Extra", "Netflix Premium Acesso Extra"
 ];
 
 function abrirTela(id){
@@ -378,7 +378,7 @@ function atualizarObrigatoriedadeComprovante() {
   labelTitulo.innerHTML = `<i class="bi bi-image"></i> Comprovante de conta? ${sufixo}`;
   if (statusComprovante && !statusComprovante.textContent.includes("Enviando") && !statusComprovante.textContent.includes("enviado")) {
     statusComprovante.textContent = obrigatorio
-      ? "Comprovante obrigatório para este streaming."
+      ? "Comprovante obrigatório nessa conta"
       : "";
   }
 }
