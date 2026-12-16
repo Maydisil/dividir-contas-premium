@@ -25,7 +25,7 @@ const opcoesExtra = [
 ];
 
 const STREAMINGS_COMPROVANTE_OBRIGATORIO = [
-  "TotalPass - Dependente",  "HBO Max Platinum Acesso Extra",  "HBO Max Standard Acesso Extra", "Disney+ Padrão Acesso Extra", "Disney+ Premium Acesso Extra", "Netflix Padrão Acesso Extra", "Netflix Premium Acesso Extra"
+  "TotalPass - Dependente", "ChatGPT Pro 5X", "ChatGPT Pro 20X", "Google One AI Pro 5TB", "Google One AI Plus 2TB", "HBO Max Platinum Acesso Extra", "HBO Max Standard Acesso Extra", "Disney+ Padrão Acesso Extra", "Disney+ Premium Acesso Extra", "Netflix Padrão Acesso Extra", "Netflix Premium Acesso Extra"
 ];
 
 function abrirTela(id){
@@ -257,11 +257,12 @@ async function enviarFormulario(event) {
     }
     const streamingEscolhido = form.querySelector('[name="streaming"]')?.value || "";
     const temArquivo = !!(inputComprovante?.files && inputComprovante.files.length > 0);
-    if (streamingExigeComprovante(streamingEscolhido) && !temArquivo) {
+    const comprovanteDisp = obterComprovanteDisponivel(streamingEscolhido);
+    if (streamingExigeComprovante(streamingEscolhido) && !temArquivo && !comprovanteDisp) {
       if (statusComprovante) {
-        statusComprovante.textContent = "Anexe o comprovante para continuar.";
+        statusComprovante.textContent = "Comprovante obrigatório nessa conta.";
       }
-      mostrarToast("Anexe o comprovante para este streaming.");
+      mostrarToast("Anexe o comprovante.");
       btnEnviar.disabled = false;
       btnEnviar.textContent = textoBtnOriginal;
       btnCancelar.disabled = false;
@@ -288,6 +289,8 @@ async function enviarFormulario(event) {
     dados.extra = selecionados.join(", ");
     if (urlComprovante) {
       dados.comprovante = urlComprovante;
+    } else if (comprovanteDisp) {
+      dados.comprovanteReaproveitado = comprovanteDisp.valorCompleto;
     }
     const params = new URLSearchParams({
       funcao: "salvarFormulario",
@@ -314,6 +317,7 @@ async function enviarFormulario(event) {
     atualizarNomeComprovante(inputComprovante);
     atualizarObrigatoriedadeComprovante();
     voltarParaLista();
+    carregarComprovantesUsuario();
     fetch(`${SCRIPT_SITE}?funcao=dispararBot&linha=${linha}`);
     setTimeout(() => {
       carregarAnuncios();
@@ -328,7 +332,6 @@ async function enviarFormulario(event) {
     btnCancelar.disabled = false;
   }
 }
-
 
 const EXPIRACAO_COMPROVANTE_SEGUNDOS = 180 * 24 * 60 * 60; // 15552000 (180 dias / ~6 meses)
 
@@ -353,13 +356,6 @@ async function enviarComprovanteImgBB(inputFile) {
   return json.data.url;
 }
 
-function atualizarNomeComprovante(input) {
-  const spanNome = document.getElementById("nomeArquivoComprovante");
-  if (!spanNome) return;
-  const arquivo = input?.files?.[0];
-  spanNome.textContent = arquivo ? arquivo.name : "Sem anexo";
-}
-
 function streamingExigeComprovante(nomeStreaming) {
   const alvo = String(nomeStreaming || "").trim().toLowerCase();
   if (!alvo) return false;
@@ -368,19 +364,77 @@ function streamingExigeComprovante(nomeStreaming) {
   );
 }
 
+function atualizarNomeComprovante(input) {
+  const spanNome = document.getElementById("nomeArquivoComprovante");
+  if (!spanNome) return;
+  const arquivo = input?.files?.[0];
+  spanNome.textContent = arquivo ? arquivo.name : "Sem anexo";
+  atualizarObrigatoriedadeComprovante();
+}
+
 function atualizarObrigatoriedadeComprovante() {
   const selectStreaming = document.getElementById("selectStreaming");
+  const inputComprovante = document.getElementById("comprovanteInput");
   const labelTitulo = document.getElementById("labelTituloComprovante");
   const statusComprovante = document.getElementById("comprovanteStatus");
   if (!labelTitulo) return;
-  const obrigatorio = streamingExigeComprovante(selectStreaming?.value);
+  const nomeStreaming = selectStreaming?.value || "";
+  const temArquivoNovo = !!(inputComprovante?.files && inputComprovante.files.length > 0);
+  const comprovanteDisp = obterComprovanteDisponivel(nomeStreaming);
+  const exigePadrao = streamingExigeComprovante(nomeStreaming);
+  const obrigatorio = exigePadrao && !comprovanteDisp && !temArquivoNovo;
   const sufixo = obrigatorio ? "(obrigatório)" : "(opcional)";
-  labelTitulo.innerHTML = `<i class="bi bi-image"></i> Comprovante de conta? ${sufixo}`;
-  if (statusComprovante && !statusComprovante.textContent.includes("Enviando") && !statusComprovante.textContent.includes("enviado")) {
-    statusComprovante.textContent = obrigatorio
-      ? "Comprovante obrigatório nessa conta"
-      : "";
+  labelTitulo.innerHTML = `<i class="bi bi-image"></i> Comprovante de Conta ${sufixo}`;
+  if (
+    statusComprovante &&
+    !statusComprovante.textContent.includes("Enviando") &&
+    !statusComprovante.textContent.includes("enviado")
+  ) {
+    if (temArquivoNovo) {
+      statusComprovante.textContent = "Novo comprovante selecionado.";
+    } else if (comprovanteDisp) {
+      const plural = comprovanteDisp.diasRestantes === 1 ? "dia" : "dias";
+      statusComprovante.textContent =
+        `Anexo disponível, válido por ${comprovanteDisp.diasRestantes} ${plural}.`;
+    } else if (obrigatorio) {
+      statusComprovante.textContent = "Comprovante obrigatório nessa conta.";
+    } else {
+      statusComprovante.textContent = "";
+    }
   }
+}
+
+let comprovantesUsuarioLogado = {};
+
+async function carregarComprovantesUsuario() {
+  const token = localStorage.getItem("token");
+  if (!token) {
+    comprovantesUsuarioLogado = {};
+    return;
+  }
+  try {
+    const res = await fetch(
+      `${SCRIPT_SITE}?funcao=listarComprovantesUsuario&token=${encodeURIComponent(token)}`
+    );
+    const dados = await res.json();
+    if (dados.status === "ok" && dados.comprovantes) {
+      comprovantesUsuarioLogado = dados.comprovantes;
+    } else {
+      comprovantesUsuarioLogado = {};
+    }
+  } catch (err) {
+    console.warn("Erro ao carregar comprovantes do usuário:", err);
+  }
+}
+
+function obterComprovanteDisponivel(nomeStreaming) {
+  const chave = String(nomeStreaming || "").trim().toLowerCase();
+  if (!chave) return null;
+  const item = comprovantesUsuarioLogado[chave];
+  if (!item || !item.valorCompleto || item.diasRestantes <= 0) {
+    return null;
+  }
+  return item;
 }
 
 async function carregarAnuncios() {
@@ -505,9 +559,10 @@ async function fazerLogin() {
   );
   const dados = await res.json();
 if (dados.status === "ok") {
-salvarSessao(dados.nome, dados.id, dados.token);
-mostrarFormulario();
-return;
+  salvarSessao(dados.nome, dados.id, dados.token);
+  await carregarComprovantesUsuario();
+  mostrarFormulario();
+  return;
 }
   if (dados.status === "bloqueado") {
     erro.innerText = "⚠️ Usuário bloqueado.";
@@ -2765,8 +2820,12 @@ if (window.Telegram?.WebApp?.initDataUnsafe?.user) {
       console.warn("Erro no login automático Telegram:", e);
     }
   }
-  // 🔄 Atualiza botão sair
+// 🔄 Atualiza botão sair
   atualizarMenuUsuario();
+  // 📎 Carrega comprovantes válidos do usuário logado
+  if (sessao) {
+    carregarComprovantesUsuario();
+  }
   // 🔄 Carrega anúncios
   await carregarAnuncios();
   // ===============================
@@ -2871,3 +2930,4 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 });
+
